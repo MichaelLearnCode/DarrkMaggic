@@ -1,0 +1,178 @@
+---
+title: "NguyenHuuNguyen_11236172"
+author: "Nguyen Huu Nguyen - 11236172"
+date: "10/12/2026"
+output: word_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+library(psych)
+library(quantmod)
+```
+
+## CÂU 1
+
+(1a): file Rmarkdown dat ten theo HoTenSV_MaSV, xuat ra Word, so lieu trong loi giai lay tu dong bang inline code.
+
+(1b): 8 doi tuong ngau nhien thuoc tinh '11' hoac tinh '01' co M3 < 8.
+
+```{r cau1}
+# doc du lieu, xem cau truc
+d1 <- read.table("B2.txt", header = TRUE)
+str(d1)
+
+# loc lay tinh 11 hoac tinh 01, va M3 < 8
+loc1 <- d1[(d1$tinh == "11" | d1$tinh == "01") & d1$M3 < 8, ]
+nrow(loc1)
+table(loc1$tinh)
+
+# lay ngau nhien 8 ban ghi
+set.seed(4177)
+kq1 <- loc1[sample(nrow(loc1), 8), ]
+kq1
+```
+
+Co `r nrow(loc1)` doi tuong thoa man dieu kien, bang tren la 8 doi tuong lay ngau nhien.
+
+## CÂU 2
+
+Lay du lieu co phieu CSCO thang 6/2024, ve bang chartSeries.
+
+```{r cau2}
+# lay du lieu CSCO tu yahoo trong thang 6/2024
+getSymbols("CSCO", src = "yahoo", from = "2024-06-01", to = "2024-07-01")
+
+# xem vai dong dau, cuoi de chac dung thang 6
+head(CSCO)
+tail(CSCO)
+
+# ve do thi gia bang chartSeries, nen trang
+chartSeries(CSCO,
+            name = "Bieu do co phieu CSCO - thang 6/2024",
+            theme = chartTheme("white"))
+```
+
+Do thi tren la gia co phieu CSCO trong `r nrow(CSCO)` phien giao dich thang 6/2024.
+
+## CÂU 3
+
+So tien ban hang cua 2 nhom dai ly (B4.txt).
+
+```{r cau3}
+# doc du lieu
+d3 <- read.table("B4.txt", header = TRUE)
+str(d3)
+
+# dem so dai ly moi nhom
+so_luong_nhom <- table(d3$Group)
+so_luong_nhom
+
+# tach so tien cua tung nhom roi thong ke mo ta
+nhom1 <- d3$Data[d3$Group == "Nhom1"]
+nhom2 <- d3$Data[d3$Group == "Nhom2"]
+summary(nhom1); sd(nhom1); IQR(nhom1)
+summary(nhom2); sd(nhom2); IQR(nhom2)
+describeBy(d3$Data, d3$Group)
+
+# ve boxplot co mau, ten nhom, nhan truc, tieu de
+boxplot(Data ~ Group, data = d3,
+        col = c("lightblue", "wheat"),
+        names = c("Nhom 1", "Nhom 2"),
+        xlab = "Nhom dai ly",
+        ylab = "So tien ban hang",
+        main = "Boxplot so tien ban hang theo nhom dai ly")
+```
+
+Nhom 1 co `r length(nhom1)` dai ly, nhom 2 co `r length(nhom2)` dai ly.
+
+Nhom 1: trung vi `r median(nhom1)`, trung binh `r round(mean(nhom1), 2)`, IQR `r IQR(nhom1)`, sd `r round(sd(nhom1), 2)`, hoi lech trai, ban cao va kha deu.
+
+Nhom 2: trung vi `r median(nhom2)`, trung binh `r round(mean(nhom2), 2)`, IQR `r IQR(nhom2)`, sd `r round(sd(nhom2), 2)`, hoi lech phai, ban thap hon va chenh lech nhieu.
+
+So sanh: nhom 1 ban nhieu hon (trung vi cao hon `r median(nhom1) - median(nhom2)`) va deu hon nhom 2 (IQR `r IQR(nhom1)` so voi `r IQR(nhom2)`).
+
+## CÂU 4
+
+Hoi quy cho B5.txt, cot 1 la bien phu thuoc.
+
+```{r cau4}
+# doc du lieu
+d4 <- read.table("B5.txt", header = TRUE)
+str(d4)
+summary(d4)
+
+# xem quan he giua cac bien
+pairs(d4)
+
+# mo hinh day du: y theo tat ca cac cot con lai
+hq <- lm(y ~ ., data = d4)
+summary(hq)
+
+# tim mo hinh toi uu bang step, AIC cang nho cang tot
+hqtu <- step(hq, direction = "both")
+summary(hqtu)
+
+# lay he so, ten bien de viet ham hoi quy
+he_so <- round(coef(hqtu), 4)
+he_so
+bien_giu <- names(coef(hqtu))[-1]
+bien_giu
+so_ham <- paste(bien_giu, he_so[-1], sep = " * ", collapse = " + ")
+r2_hc <- round(summary(hqtu)$adj.r.squared, 4)
+
+# bien nao co p-value < 0.05 la bien co y nghia
+p_vals <- summary(hqtu)$coefficients[-1, 4]
+bien_y_nghia <- bien_giu[p_vals < 0.05]
+bien_y_nghia
+
+# so sanh AIC mo hinh day du va mo hinh toi uu
+# AIC() (ham ngoai danh sach da hoc): lay chi so AIC de so sanh hai mo hinh
+aic_day_du <- round(AIC(hq), 2)
+aic_toiuu <- round(AIC(hqtu), 2)
+```
+
+Ham hoi quy: y = `r he_so[1]` + (`r so_ham`).
+
+Mo hinh toi uu do step chon giu lai `r length(bien_giu)` bien: `r paste(bien_giu, collapse = ", ")`. Cac bien co p-value nho hon 0.05 la `r paste(bien_y_nghia, collapse = ", ")`; he so cho biet bien do tang 1 don vi thi y thay doi trung binh dung bang gia tri he so, cac bien khac giu nguyen. R binh phuong hieu chinh `r r2_hc`, tuc mo hinh giai thich duoc khoang `r round(r2_hc * 100, 2)`% bien thien cua y. AIC cua mo hinh day du la `r aic_day_du`, cua mo hinh toi uu la `r aic_toiuu` nen mo hinh toi uu gon hon ma khong kem hon.
+
+## CÂU 5
+
+Hoi quy logistic cho B6.txt.
+
+```{r cau5}
+# doc du lieu
+d5 <- read.table("B6.txt", header = TRUE)
+str(d5)
+
+# ty le khach mua hang thang nay
+prop.table(table(d5$Thangnay)) * 100
+
+# mo hinh logistic: Thangnay theo Tienmua va Thangqua
+mohinh_log <- glm(Thangnay ~ Tienmua + Thangqua, data = d5, family = binomial)
+summary(mohinh_log)
+b <- coef(mohinh_log)
+b
+exp(b)
+
+# du bao khach mua 35000, thang qua khong mua
+khach_dubao <- data.frame(Tienmua = 35000, Thangqua = 0)
+xacsuat_mua <- predict(mohinh_log, khach_dubao, type = "response")
+xs_mua_phantram <- round(xacsuat_mua * 100, 2)
+ket_luan <- ifelse(xacsuat_mua >= 0.5, "co mua", "khong mua")
+
+# so sanh 2 khach cung mua 50000: khach 1 co mua thang qua, khach 2 khong
+P1 <- predict(mohinh_log, data.frame(Tienmua = 50000, Thangqua = 1), type = "response")
+P0 <- predict(mohinh_log, data.frame(Tienmua = 50000, Thangqua = 0), type = "response")
+O1 <- P1 / (1 - P1)
+O0 <- P0 / (1 - P0)
+OR_tron <- round(O1 / O0, 2)
+```
+
+Ham hoi quy: P(Thangnay = 1) = 1 / (1 + exp(-(`r round(b[1], 5)` + `r round(b[2], 7)` * Tienmua + `r round(b[3], 5)` * Thangqua))).
+
+Trong do `r round(b[2], 7)` la he so cua Tienmua (p-value `r round(summary(mohinh_log)$coefficients[2, 4], 4)`) va `r round(b[3], 5)` la he so cua Thangqua (p-value `r round(summary(mohinh_log)$coefficients[3, 4], 4)`). He so cua Tienmua duong nen tien mua cang cao thi kha nang mua thang nay cang tang, OR cua Tienmua la `r round(exp(b[2]), 7)`; he so cua Thangqua duong cho thay khach co mua hang thang vua qua thi kha nang mua thang nay cung cao hon, OR la `r round(exp(b[3]), 4)`.
+
+Khach mua 35000, thang qua khong mua: xac suat mua thang nay la `r xs_mua_phantram`%, du bao `r ket_luan`.
+
+Cung mua 50000: khach 1 (co mua thang qua) xac suat `r round(P1 * 100, 2)`%, khach 2 (khong mua thang qua) `r round(P0 * 100, 2)`%, odds cua khach 1 gap `r OR_tron` lan khach 2.
